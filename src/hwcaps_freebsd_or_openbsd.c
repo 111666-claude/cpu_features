@@ -31,7 +31,17 @@ const char* CpuFeatures_GetBasePlatformPointer(void);
 
 static unsigned long GetElfHwcapFromElfAuxInfo(int hwcap_type) {
   unsigned long hwcap;
-  elf_aux_info(hwcap_type, &hwcap, sizeof(hwcap));
+  // elf_aux_info() only writes the output buffer on success; when the
+  // requested entry is absent (e.g. AT_HWCAP2, which
+  // CpuFeatures_GetHardwareCapabilities requests unconditionally, on
+  // arch/kernel combinations that lack it) it returns non-zero and leaves the
+  // buffer untouched. Report 0 (no capabilities) on failure so that unknown
+  // or unavailable information is never mistaken for supported features, and
+  // so repeated queries stay consistent instead of inheriting a stale stack
+  // value from a previous call. This matches the Linux getauxval path.
+  if (elf_aux_info(hwcap_type, &hwcap, sizeof(hwcap)) != 0) {
+    hwcap = 0;
+  }
   return hwcap;
 }
 
