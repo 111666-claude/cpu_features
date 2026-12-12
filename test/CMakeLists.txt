@@ -27,6 +27,11 @@ target_compile_definitions(stack_line_reader_for_test PUBLIC STACK_LINE_READER_B
 target_link_libraries(stack_line_reader_for_test string_view filesystem_for_testing)
 target_compile_features(stack_line_reader_for_test PUBLIC cxx_std_14)
 ##------------------------------------------------------------------------------
+add_library(feature_report_for_test ../src/feature_report.c)
+target_compile_definitions(feature_report_for_test PUBLIC FEATURE_REPORT_BUFFER_SIZE=32)
+target_link_libraries(feature_report_for_test string_view)
+target_compile_features(feature_report_for_test PUBLIC cxx_std_14)
+##------------------------------------------------------------------------------
 add_library(all_libraries
         ../src/hwcaps.c
         ../src/hwcaps_linux_or_android.c
@@ -57,6 +62,12 @@ add_executable(stack_line_reader_test stack_line_reader_test.cc)
 target_link_libraries(stack_line_reader_test stack_line_reader_for_test)
 target_compile_features(stack_line_reader_test PUBLIC cxx_std_14)
 add_test(NAME stack_line_reader_test COMMAND stack_line_reader_test)
+##------------------------------------------------------------------------------
+## feature_report_test
+add_executable(feature_report_test feature_report_test.cc)
+target_link_libraries(feature_report_test feature_report_for_test)
+target_compile_features(feature_report_test PUBLIC cxx_std_14)
+add_test(NAME feature_report_test COMMAND feature_report_test)
 ##------------------------------------------------------------------------------
 ## cpuinfo_x86_test
 if(PROCESSOR_IS_X86)

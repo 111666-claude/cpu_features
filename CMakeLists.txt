@@ -59,6 +59,7 @@ macro(setup_include_and_definitions TARGET_NAME)
   )
   target_compile_definitions(${TARGET_NAME}
     PUBLIC STACK_LINE_READER_BUFFER_SIZE=1024
+    PUBLIC FEATURE_REPORT_BUFFER_SIZE=4096
   )
 endmacro()
 
@@ -125,9 +126,11 @@ endmacro()
 
 add_library(utils OBJECT
   ${PROJECT_SOURCE_DIR}/include/internal/bit_utils.h
+  ${PROJECT_SOURCE_DIR}/include/internal/feature_report.h
   ${PROJECT_SOURCE_DIR}/include/internal/filesystem.h
   ${PROJECT_SOURCE_DIR}/include/internal/stack_line_reader.h
   ${PROJECT_SOURCE_DIR}/include/internal/string_view.h
+  ${PROJECT_SOURCE_DIR}/src/feature_report.c
   ${PROJECT_SOURCE_DIR}/src/filesystem.c
   ${PROJECT_SOURCE_DIR}/src/stack_line_reader.c
   ${PROJECT_SOURCE_DIR}/src/string_view.c

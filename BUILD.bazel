@@ -110,6 +110,35 @@ cc_test(
 )
 
 cc_library(
+    name = "feature_report",
+    srcs = ["src/feature_report.c"],
+    copts = C99_FLAGS,
+    defines = ["FEATURE_REPORT_BUFFER_SIZE=4096"],
+    includes = INCLUDES,
+    textual_hdrs = ["include/internal/feature_report.h"],
+    deps = [
+        ":cpu_features_macros",
+        ":string_view",
+    ],
+)
+
+cc_test(
+    name = "feature_report_test",
+    srcs = [
+        "include/internal/feature_report.h",
+        "src/feature_report.c",
+        "test/feature_report_test.cc",
+    ],
+    defines = ["FEATURE_REPORT_BUFFER_SIZE=32"],
+    includes = INCLUDES,
+    deps = [
+        ":cpu_features_macros",
+        ":string_view",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_library(
     name = "filesystem",
     srcs = ["src/filesystem.c"],
     copts = C99_FLAGS,

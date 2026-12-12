@@ -27,6 +27,7 @@ pub fn build(b: *std.Build) void {
 
     // Public compile definitions
     cpu_mod.addCMacro("STACK_LINE_READER_BUFFER_SIZE", "1024");
+    cpu_mod.addCMacro("FEATURE_REPORT_BUFFER_SIZE", "4096");
 
     // Platform-specific defines
     const os_tag = target.result.os.tag;
@@ -42,6 +43,7 @@ pub fn build(b: *std.Build) void {
 
     // Utility sources (always included)
     const utility_sources = [_][]const u8{
+        "src/feature_report.c",
         "src/filesystem.c",
         "src/stack_line_reader.c",
         "src/string_view.c",
