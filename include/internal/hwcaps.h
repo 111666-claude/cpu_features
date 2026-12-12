@@ -274,9 +274,31 @@ CPU_FEATURES_START_CPP_NAMESPACE
 #define HWCAP_LOONGARCH_LBT_MIPS (UINT64_C(1) << 12)
 #define HWCAP_LOONGARCH_PTW (UINT64_C(1) << 13)
 
+// Hardware capabilities for a single auxiliary vector register.
+//
+// Each capability register is tri-state:
+//   * unknown     : `present` is false. The operating system interface could
+//                   not be read (e.g. getauxval()/elf_aux_info() failed or the
+//                   file could not be opened). The value of `value` is
+//                   meaningless and must never be interpreted as a feature
+//                   set.
+//   * unavailable : `present` is true and the bits tested are clear. The
+//                   operating system authoritatively reports that the feature
+//                   is not supported.
+//   * supported   : `present` is true and the bits tested are set.
 typedef struct {
-  uint64_t hwcaps;
-  uint64_t hwcaps2;
+  // Raw bitmask returned by the operating system.
+  uint64_t value;
+  // Whether `value` was successfully read. When false the register is in the
+  // unknown state and must not be used to enable or disable a feature.
+  bool present;
+} HardwareCapabilitiesRegister;
+
+typedef struct {
+  // Value and state for AT_HWCAP.
+  HardwareCapabilitiesRegister hwcaps;
+  // Value and state for AT_HWCAP2.
+  HardwareCapabilitiesRegister hwcaps2;
 } HardwareCapabilities;
 
 // Retrieves values from auxiliary vector for types AT_HWCAP and AT_HWCAP2.
@@ -285,6 +307,12 @@ typedef struct {
 HardwareCapabilities CpuFeatures_GetHardwareCapabilities(void);
 
 // Checks whether value for AT_HWCAP (or AT_HWCAP2) match hwcaps_mask.
+//
+// Returns true only when the matching register was successfully read (i.e. not
+// in the unknown state) and all the requested bits are set. A register that
+// could not be read never matches, so a failed probe cannot fabricate a
+// supported feature nor be confused with an authoritative "unavailable"
+// result.
 bool CpuFeatures_IsHwCapsSet(const HardwareCapabilities hwcaps_mask,
                              const HardwareCapabilities hwcaps);
 

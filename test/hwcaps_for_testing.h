@@ -19,7 +19,16 @@
 
 namespace cpu_features {
 
+// Sets both registers to the "supported/unavailable" state: the values are
+// marked present (successfully read) with the given bitmasks.
 void SetHardwareCapabilities(uint32_t hwcaps, uint32_t hwcaps2);
+
+// Sets a single register to an explicit tri-state. `present == false` models a
+// failed probe (unknown), regardless of `value`; `present == true` models a
+// successful read whose bits determine supported vs. unavailable.
+void SetHardwareCapabilitiesRegister(bool is_hwcaps2, uint64_t value,
+                                     bool present);
+
 void SetPlatformPointer(const char* string);
 void SetBasePlatformPointer(const char* string);
 

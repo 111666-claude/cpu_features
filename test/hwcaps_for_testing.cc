@@ -27,16 +27,31 @@ static const char* g_base_platform_pointer = nullptr;
 }  // namespace
 
 void SetHardwareCapabilities(uint32_t hwcaps, uint32_t hwcaps2) {
-  g_hardware_capabilities->hwcaps = hwcaps;
-  g_hardware_capabilities->hwcaps2 = hwcaps2;
+  g_hardware_capabilities->hwcaps.value = hwcaps;
+  g_hardware_capabilities->hwcaps.present = true;
+  g_hardware_capabilities->hwcaps2.value = hwcaps2;
+  g_hardware_capabilities->hwcaps2.present = true;
 }
+
+void SetHardwareCapabilitiesRegister(bool is_hwcaps2, uint64_t value,
+                                     bool present) {
+  HardwareCapabilitiesRegister* const reg =
+      is_hwcaps2 ? &g_hardware_capabilities->hwcaps2
+                 : &g_hardware_capabilities->hwcaps;
+  reg->value = value;
+  reg->present = present;
+}
+
 void SetPlatformPointer(const char* string) { g_platform_pointer = string; }
 void SetBasePlatformPointer(const char* string) {
   g_base_platform_pointer = string;
 }
 
 void ResetHwcaps() {
-  SetHardwareCapabilities(0, 0);
+  // Both registers go back to the unknown state: present == false. This models
+  // a probe that has not read anything yet, and ensures a test cannot inherit
+  // values left over from a previous test.
+  *g_hardware_capabilities = HardwareCapabilities{};
   SetPlatformPointer(nullptr);
   SetBasePlatformPointer(nullptr);
 }

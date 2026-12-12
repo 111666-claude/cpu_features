@@ -29,17 +29,29 @@ const char* CpuFeatures_GetBasePlatformPointer(void);
 #include <stddef.h>
 #include <sys/auxv.h>
 
-static unsigned long GetElfHwcapFromElfAuxInfo(int hwcap_type) {
+// Retrieves a single auxiliary vector register as a tri-state value.
+//
+// elf_aux_info() only writes the output buffer on success and returns non-zero
+// when the requested entry is absent (e.g. AT_HWCAP2 on some arch/kernel
+// combos). The register is therefore marked present only when elf_aux_info()
+// succeeds, so a failure yields the unknown state rather than an
+// indeterminate or fabricated zero.
+static HardwareCapabilitiesRegister GetElfHwcapFromElfAuxInfo(
+    int hwcap_type) {
+  HardwareCapabilitiesRegister reg = {0, false};
   unsigned long hwcap = 0;
-  // elf_aux_info() leaves the output buffer untouched when the requested entry
-  // is absent (e.g. AT_HWCAP2 on some arch/kernel combos), so initializing
-  // hwcap to 0 avoids returning an indeterminate value on failure.
-  elf_aux_info(hwcap_type, &hwcap, sizeof(hwcap));
-  return hwcap;
+  if (elf_aux_info(hwcap_type, &hwcap, sizeof(hwcap)) == 0) {
+    reg.value = hwcap;
+    reg.present = true;
+  }
+  return reg;
 }
 
 HardwareCapabilities CpuFeatures_GetHardwareCapabilities(void) {
-  HardwareCapabilities capabilities;
+  // Start from a zero-initialized value so that a failed probe leaves every
+  // register in the unknown state rather than carrying stale data from a
+  // previous call.
+  HardwareCapabilities capabilities = {0};
   capabilities.hwcaps = GetElfHwcapFromElfAuxInfo(AT_HWCAP);
   capabilities.hwcaps2 = GetElfHwcapFromElfAuxInfo(AT_HWCAP2);
   return capabilities;

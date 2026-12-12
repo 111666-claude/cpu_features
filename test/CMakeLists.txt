@@ -52,6 +52,12 @@ target_link_libraries(string_view_test string_view)
 target_compile_features(string_view_test PUBLIC cxx_std_14)
 add_test(NAME string_view_test COMMAND string_view_test)
 ##------------------------------------------------------------------------------
+## hwcaps_test
+add_executable(hwcaps_test hwcaps_test.cc)
+target_link_libraries(hwcaps_test all_libraries)
+target_compile_features(hwcaps_test PUBLIC cxx_std_14)
+add_test(NAME hwcaps_test COMMAND hwcaps_test)
+##------------------------------------------------------------------------------
 ## stack_line_reader_test
 add_executable(stack_line_reader_test stack_line_reader_test.cc)
 target_link_libraries(stack_line_reader_test stack_line_reader_for_test)

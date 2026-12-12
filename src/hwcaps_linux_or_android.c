@@ -96,18 +96,25 @@ static uint32_t GetElfHwcapFromGetauxval(uint32_t hwcap_type) {
 
 // Fallback when getauxval is not available, retrieves hwcaps from
 // "/proc/self/auxv".
-static uint32_t GetElfHwcapFromProcSelfAuxv(uint32_t hwcap_type) {
+//
+// On success returns true and writes the entry value into `out_value`. On
+// failure (the file cannot be opened or read, or the end of the vector is
+// reached without finding `hwcap_type`) returns false, leaving `out_value`
+// untouched so the caller can keep the register in its unknown state rather
+// than mistaking a failed probe for an authoritative zero.
+static bool GetElfHwcapFromProcSelfAuxv(uint32_t hwcap_type,
+                                        uint64_t* const out_value) {
   struct {
     uint32_t tag;
     uint32_t value;
   } entry;
-  uint32_t result = 0;
   const char filepath[] = "/proc/self/auxv";
   const int fd = CpuFeatures_OpenFile(filepath);
   if (fd < 0) {
     D("Could not open %s\n", filepath);
-    return 0;
+    return false;
   }
+  bool found = false;
   for (;;) {
     const int ret = CpuFeatures_ReadFile(fd, (char *)&entry, sizeof entry);
     if (ret < 0) {
@@ -119,38 +126,61 @@ static uint32_t GetElfHwcapFromProcSelfAuxv(uint32_t hwcap_type) {
       break;
     }
     if (entry.tag == hwcap_type) {
-      result = entry.value;
+      *out_value = entry.value;
+      found = true;
       break;
     }
   }
   CpuFeatures_CloseFile(fd);
-  return result;
+  return found;
 }
 
-// Retrieves hardware capabilities by first trying to call getauxval, if not
-// available falls back to reading "/proc/self/auxv".
-static unsigned long GetHardwareCapabilitiesFor(uint32_t type) {
+// Retrieves a raw auxiliary vector entry by first trying getauxval(), falling
+// back to reading "/proc/self/auxv". Returns 0 when the entry cannot be read.
+// Used both for pointer entries (AT_PLATFORM) and as the first stage of the
+// tri-state capability probe.
+static unsigned long GetAuxiliaryValueFor(uint32_t type) {
   unsigned long hwcaps = GetElfHwcapFromGetauxval(type);
   if (!hwcaps) {
     D("Parsing /proc/self/auxv to extract ELF hwcaps!\n");
-    hwcaps = GetElfHwcapFromProcSelfAuxv(type);
+    uint64_t value = 0;
+    if (GetElfHwcapFromProcSelfAuxv(type, &value)) hwcaps = value;
   }
   return hwcaps;
 }
 
+// Retrieves a single auxiliary vector register as a tri-state value.
+//
+// The register is marked present only when a value was actually obtained, so a
+// temporary operating-system failure yields the unknown state instead of a
+// fabricated zero.
+static HardwareCapabilitiesRegister GetHardwareCapabilitiesFor(
+    uint32_t type) {
+  HardwareCapabilitiesRegister reg = {0, false};
+  const unsigned long hwcaps = GetAuxiliaryValueFor(type);
+  if (hwcaps) {
+    reg.value = hwcaps;
+    reg.present = true;
+  }
+  return reg;
+}
+
 HardwareCapabilities CpuFeatures_GetHardwareCapabilities(void) {
-  HardwareCapabilities capabilities;
+  // Start from a zero-initialized value so that a failed probe leaves every
+  // register in the unknown state rather than carrying stale data from a
+  // previous call.
+  HardwareCapabilities capabilities = {0};
   capabilities.hwcaps = GetHardwareCapabilitiesFor(AT_HWCAP);
   capabilities.hwcaps2 = GetHardwareCapabilitiesFor(AT_HWCAP2);
   return capabilities;
 }
 
 const char *CpuFeatures_GetPlatformPointer(void) {
-  return (const char *)GetHardwareCapabilitiesFor(AT_PLATFORM);
+  return (const char *)GetAuxiliaryValueFor(AT_PLATFORM);
 }
 
 const char *CpuFeatures_GetBasePlatformPointer(void) {
-  return (const char *)GetHardwareCapabilitiesFor(AT_BASE_PLATFORM);
+  return (const char *)GetAuxiliaryValueFor(AT_BASE_PLATFORM);
 }
 
 #endif  // CPU_FEATURES_TEST

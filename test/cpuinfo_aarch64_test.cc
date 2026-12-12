@@ -205,6 +205,60 @@ TEST_F(CpuidAarch64Test, FromHardwareCap2) {
   EXPECT_FALSE(info.features.dgh);
   EXPECT_FALSE(info.features.rng);
 }
+
+// A failed auxiliary-vector read leaves the registers in the unknown state.
+// The raw values are meaningless then, so no feature may be reported as
+// supported even when they carry bits.
+TEST_F(CpuidAarch64Test, UnknownHwcapsDoesNotFabricateFeatures) {
+  GetEmptyFilesystem();  // disabling /proc/cpuinfo
+  ResetHwcaps();
+  SetHardwareCapabilitiesRegister(/*is_hwcaps2=*/false, UINT64_MAX,
+                                  /*present=*/false);
+  SetHardwareCapabilitiesRegister(/*is_hwcaps2=*/true, UINT64_MAX,
+                                  /*present=*/false);
+  const auto info = GetAarch64Info();
+  for (int i = static_cast<int>(AARCH64_FP);
+       i != static_cast<int>(AARCH64_LAST_); ++i) {
+    EXPECT_FALSE(GetAarch64FeaturesEnumValue(
+        &info.features, static_cast<Aarch64FeaturesEnum>(i)));
+  }
+}
+
+// Recovery after a failure must clear the unknown state, and a later failure
+// must not keep a feature that the recovered probe had enabled.
+TEST_F(CpuidAarch64Test, FailureRecoveryClearsState) {
+  GetEmptyFilesystem();  // disabling /proc/cpuinfo
+  ResetHwcaps();
+
+  // The initial probe failed: fp must stay off despite garbage raw values.
+  SetHardwareCapabilitiesRegister(/*is_hwcaps2=*/false, UINT64_MAX,
+                                  /*present=*/false);
+  EXPECT_FALSE(GetAarch64Info().features.fp);
+
+  // The operating-system interface recovers and successfully reports fp.
+  SetHardwareCapabilities(AARCH64_HWCAP_FP, 0);
+  EXPECT_TRUE(GetAarch64Info().features.fp);
+
+  // A subsequent failure clears the recovered result instead of inheriting it.
+  ResetHwcaps();
+  SetHardwareCapabilitiesRegister(/*is_hwcaps2=*/false, UINT64_MAX,
+                                  /*present=*/false);
+  EXPECT_FALSE(GetAarch64Info().features.fp);
+}
+
+// Repeatedly probing the same device state must yield a stable capability set.
+TEST_F(CpuidAarch64Test, RepeatedProbesGiveStableCapabilities) {
+  GetEmptyFilesystem();  // disabling /proc/cpuinfo
+  ResetHwcaps();
+  SetHardwareCapabilities(AARCH64_HWCAP_FP | AARCH64_HWCAP_AES, 0);
+  const auto first = GetAarch64Info();
+  for (int i = 0; i < 3; ++i) {
+    const auto again = GetAarch64Info();
+    EXPECT_EQ(again.features.fp, first.features.fp);
+    EXPECT_EQ(again.features.aes, first.features.aes);
+    EXPECT_EQ(again.features.asimd, first.features.asimd);
+  }
+}
 #endif  // defined(CPU_FEATURES_OS_LINUX) || defined(CPU_FEATURES_OS_FREEBSD) || defined(CPU_FEATURES_OS_OPENBSD)
 
 // OS dependent tests

@@ -17,13 +17,19 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-static bool IsSet(const uint64_t mask, const uint64_t value) {
+// Returns true only when `reg` was successfully read (not in the unknown
+// state) and every bit of `mask` is set. A zero mask never matches, and a
+// register that could not be read never matches, so a failed probe cannot
+// fabricate a supported feature.
+static bool IsSet(const uint64_t mask,
+                  const HardwareCapabilitiesRegister reg) {
   if (mask == 0) return false;
-  return (value & mask) == mask;
+  if (!reg.present) return false;
+  return (reg.value & mask) == mask;
 }
 
 bool CpuFeatures_IsHwCapsSet(const HardwareCapabilities hwcaps_mask,
                              const HardwareCapabilities hwcaps) {
-  return IsSet(hwcaps_mask.hwcaps, hwcaps.hwcaps) ||
-         IsSet(hwcaps_mask.hwcaps2, hwcaps.hwcaps2);
+  return IsSet(hwcaps_mask.hwcaps.value, hwcaps.hwcaps) ||
+         IsSet(hwcaps_mask.hwcaps2.value, hwcaps.hwcaps2);
 }

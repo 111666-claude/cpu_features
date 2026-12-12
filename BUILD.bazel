@@ -230,6 +230,16 @@ cc_library(
     ],
 )
 
+cc_test(
+    name = "hwcaps_test",
+    srcs = ["test/hwcaps_test.cc"],
+    includes = INCLUDES,
+    deps = [
+        ":hwcaps_for_testing",
+        "@googletest//:gtest_main",
+    ],
+)
+
 cc_library(
     name = "cpuinfo",
     srcs = selects.with_or({

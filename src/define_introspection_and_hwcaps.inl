@@ -15,7 +15,10 @@
 #include "define_introspection.inl"
 #include "internal/hwcaps.h"
 
-#define LINE(ENUM, NAME, CPUINFO_FLAG, HWCAP, HWCAP2) [ENUM] = {HWCAP, HWCAP2},
+// Masks only carry bitmasks; their `present` fields stay zero because they are
+// never probed. CpuFeatures_IsHwCapsSet reads only the `.value` of the mask.
+#define LINE(ENUM, NAME, CPUINFO_FLAG, HWCAP, HWCAP2) \
+  [ENUM] = {{HWCAP, false}, {HWCAP2, false}},
 
 static const HardwareCapabilities kHardwareCapabilities[] = {
     INTROSPECTION_TABLE};
