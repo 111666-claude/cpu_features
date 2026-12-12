@@ -65,12 +65,33 @@ cc_library(
     deps = [":cpu_features_macros"],
 )
 
+cc_library(
+    name = "cache_info",
+    copts = C99_FLAGS,
+    includes = INCLUDES,
+    textual_hdrs = ["include/internal/cache_info.h"],
+    deps = [
+        ":cpu_features_cache_info",
+        ":cpu_features_macros",
+    ],
+)
+
 cc_test(
     name = "bit_utils_test",
     srcs = ["test/bit_utils_test.cc"],
     includes = INCLUDES,
     deps = [
         ":bit_utils",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "cache_info_test",
+    srcs = ["test/cache_info_test.cc"],
+    includes = INCLUDES,
+    deps = [
+        ":cache_info",
         "@googletest//:gtest_main",
     ],
 )
@@ -282,6 +303,7 @@ cc_library(
     ],
     deps = [
         ":bit_utils",
+        ":cache_info",
         ":cpu_features_cache_info",
         ":cpu_features_macros",
         ":filesystem",
@@ -352,6 +374,7 @@ cc_library(
     ],
     deps = [
         ":bit_utils",
+        ":cache_info",
         ":cpu_features_cache_info",
         ":cpu_features_macros",
         ":filesystem_for_testing",

@@ -19,6 +19,15 @@
 
 CPU_FEATURES_START_CPP_NAMESPACE
 
+// Sentinel used by every CacheLevelInfo integer field that the probing backend
+// could not determine. It must stay distinct from a legitimate value, which is
+// always positive (a size, a line size, an associativity or a number of
+// entries); zero therefore keeps its ordinary "zero" meaning (e.g. a cache
+// with no sector partitioning). Backends must report the unknown state with
+// this value instead of leaving a field zero-initialized, so that callers can
+// always tell "unknown" apart from a measured zero.
+#define CPU_FEATURES_CACHE_UNKNOWN (-1)
+
 typedef enum {
   CPU_FEATURE_CACHE_NULL = 0,
   CPU_FEATURE_CACHE_DATA = 1,
@@ -30,14 +39,17 @@ typedef enum {
   CPU_FEATURE_CACHE_PREFETCH = 7
 } CacheType;
 
+// Every integer field below reports CPU_FEATURES_CACHE_UNKNOWN when the
+// probing backend could not determine it. ways == 0xFF means fully
+// associative. partitioning == 0 means the cache has no sector partitioning.
 typedef struct {
-  int level;
+  int level;  // Cache hierarchy level.
   CacheType cache_type;
-  int cache_size;    // Cache size in bytes
-  int ways;          // Associativity, 0 undefined, 0xFF fully associative
-  int line_size;     // Cache line size in bytes
-  int tlb_entries;   // number of entries for TLB
-  int partitioning;  // number of lines per sector
+  int cache_size;    // Cache size in bytes.
+  int ways;          // Associativity.
+  int line_size;     // Cache line size in bytes.
+  int tlb_entries;   // Number of entries for TLB.
+  int partitioning;  // Number of lines per sector.
 } CacheLevelInfo;
 
 // This structure is CPU-agnostic; increase CPU_FEATURES_MAX_CACHE_LEVEL if a

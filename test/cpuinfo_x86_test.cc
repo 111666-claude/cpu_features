@@ -188,7 +188,6 @@ TEST_F(CpuidX86Test, SandyBridge) {
   EXPECT_FALSE(features.uai);
 }
 
-const int UNDEF = -1;
 const int KiB = 1024;
 const int MiB = 1024 * KiB;
 
@@ -362,6 +361,71 @@ TEST_F(CpuidX86Test, HSWCache) {
   EXPECT_EQ(info.levels[3].line_size, 64);
   EXPECT_EQ(info.levels[3].tlb_entries, 8192);
   EXPECT_EQ(info.levels[3].partitioning, 1);
+}
+
+// Repeated reads of the cache topology must return identical results: same
+// level count, order and fields, and no state inherited from a previous call.
+TEST_F(CpuidX86Test, CacheInfo_RepeatedReads_AreStable) {
+  cpu().SetLeaves({
+      {{0x00000000, 0}, Leaf{0x00000016, 0x756E6547, 0x6C65746E, 0x49656E69}},
+      {{0x00000001, 0}, Leaf{0x000406E3, 0x00100800, 0x7FFAFBBF, 0xBFEBFBFF}},
+      {{0x00000004, 0}, Leaf{0x1C004121, 0x01C0003F, 0x0000003F, 0x00000000}},
+      {{0x00000004, 1}, Leaf{0x1C004122, 0x01C0003F, 0x0000003F, 0x00000000}},
+      {{0x00000004, 2}, Leaf{0x1C004143, 0x00C0003F, 0x000003FF, 0x00000000}},
+      {{0x00000004, 3}, Leaf{0x1C03C163, 0x02C0003F, 0x00001FFF, 0x00000002}},
+      {{0x80000000, 0}, Leaf{0x80000008, 0x00000000, 0x00000000, 0x00000000}},
+  });
+
+  const CacheInfo first = GetX86CacheInfo();
+  const CacheInfo second = GetX86CacheInfo();
+  ASSERT_EQ(first.size, second.size);
+  for (int i = 0; i < first.size; ++i) {
+    EXPECT_EQ(first.levels[i].level, second.levels[i].level);
+    EXPECT_EQ(first.levels[i].cache_type, second.levels[i].cache_type);
+    EXPECT_EQ(first.levels[i].cache_size, second.levels[i].cache_size);
+    EXPECT_EQ(first.levels[i].ways, second.levels[i].ways);
+    EXPECT_EQ(first.levels[i].line_size, second.levels[i].line_size);
+    EXPECT_EQ(first.levels[i].tlb_entries, second.levels[i].tlb_entries);
+    EXPECT_EQ(first.levels[i].partitioning,
+              second.levels[i].partitioning);
+  }
+}
+
+// A probe stage that yields no valid level must not replace or corrupt the
+// topology gathered by the previous stage. Here leaf 4 reports a null cache
+// type immediately, so the legacy leaf-2 data has to survive untouched.
+TEST_F(CpuidX86Test, CacheInfo_FailedProbe_DoesNotPoisonPreviousStage) {
+  cpu().SetLeaves({
+      {{0x00000000, 0}, Leaf{0x00000016, 0x756E6547, 0x6C65746E, 0x49656E69}},
+      {{0x00000001, 0}, Leaf{0x000406E3, 0x00100800, 0x7FFAFBBF, 0xBFEBFBFF}},
+      // One recognizable leaf-2 descriptor: 0x0A in AH, an 8 KiB L1 data
+      // cache (AL is the ignored count byte).
+      {{0x00000002, 0}, Leaf{0x00000A01, 0x00000000, 0x00000000, 0x00000000}},
+      // Leaf 4, sub-leaf 0 advertises no cache: every further sub-leaf reads
+      // back as an all-zero leaf from the fake CPU.
+      {{0x00000004, 0}, Leaf{0x00000000, 0x00000000, 0x00000000, 0x00000000}},
+      {{0x80000000, 0}, Leaf{0x80000008, 0x00000000, 0x00000000, 0x00000000}},
+  });
+
+  const CacheInfo info = GetX86CacheInfo();
+  ASSERT_EQ(info.size, 1);
+  EXPECT_EQ(info.levels[0].level, 1);
+  EXPECT_EQ(info.levels[0].cache_type, CacheType::CPU_FEATURE_CACHE_DATA);
+  EXPECT_EQ(info.levels[0].cache_size, 8 * KiB);
+  EXPECT_EQ(info.levels[0].ways, 2);
+  EXPECT_EQ(info.levels[0].line_size, 32);
+}
+
+// A machine exposing no supported cache leaves must report an empty topology
+// rather than all-zero placeholder levels.
+TEST_F(CpuidX86Test, CacheInfo_NoCache_ReportsEmptyTopology) {
+  cpu().SetLeaves({
+      {{0x00000000, 0}, Leaf{0x00000016, 0x756E6547, 0x6C65746E, 0x49656E69}},
+      {{0x80000000, 0}, Leaf{0x80000008, 0x00000000, 0x00000000, 0x00000000}},
+  });
+
+  const CacheInfo info = GetX86CacheInfo();
+  EXPECT_EQ(info.size, 0);
 }
 
 // http://users.atw.hu/instlatx64/AuthenticAMD/AuthenticAMD0200F30_K11_Griffin_CPUID.txt
@@ -1399,7 +1463,10 @@ flags           : fpu mmx sse sse2 pni ssse3 sse4_1 sse4_2
 }
 
 // Regression test: a CPUID leaf 2 advertising the maximum number of cache/TLB
-// descriptors must not overflow CacheInfo::levels.
+// descriptors must not overflow CacheInfo::levels. The forged leaf repeats the
+// same descriptor 15 times; every occurrence denotes a separate hardware
+// instance, so all 15 are recorded while the bounded levels array stays
+// intact.
 TEST_F(CpuidX86Test, Leaf2_TooManyDescriptors_DoesNotOverflow) {
   cpu().SetLeaves({
       {{0x00000000, 0}, Leaf{0x00000002, 0x756E6547, 0x6C65746E, 0x49656E69}},
@@ -1412,8 +1479,27 @@ TEST_F(CpuidX86Test, Leaf2_TooManyDescriptors_DoesNotOverflow) {
   });
 
   const auto info = GetX86CacheInfo();
-  // All 15 descriptors are recorded, saturating the resized levels array.
+  // All 15 descriptors are recorded, saturating the resized levels array
+  // without writing past it.
   EXPECT_EQ(info.size, 15);
+}
+
+// An unrecognized leaf 2 descriptor maps to an empty CacheLevelInfo and must
+// be rejected rather than reported as an all-zero cache level.
+TEST_F(CpuidX86Test, Leaf2_UnknownDescriptors_AreRejected) {
+  cpu().SetLeaves({
+      {{0x00000000, 0}, Leaf{0x00000002, 0x756E6547, 0x6C65746E, 0x49656E69}},
+      {{0x00000001, 0}, Leaf{0x00000F0A, 0x00010808, 0x00000000, 0x3FEBFBFF}},
+      // AL is the ignored count byte, so the 0x0A L1 data cache descriptor is
+      // placed in AH. 0xFE is not part of the descriptor table and must be
+      // dropped, leaving exactly one reported level.
+      {{0x00000002, 0}, Leaf{0x00000A01, 0xFE000000, 0x00000000, 0x00000000}},
+  });
+
+  const auto info = GetX86CacheInfo();
+  EXPECT_EQ(info.size, 1);
+  EXPECT_EQ(info.levels[0].level, 1);
+  EXPECT_EQ(info.levels[0].cache_type, CacheType::CPU_FEATURE_CACHE_DATA);
 }
 
 // https://www.felixcloutier.com/x86/cpuid#example-3-1--example-of-cache-and-tlb-interpretation
@@ -1427,28 +1513,34 @@ TEST_F(CpuidX86Test, P4_CacheInfo) {
   const auto info = GetX86CacheInfo();
   EXPECT_EQ(info.size, 5);
 
-  EXPECT_EQ(info.levels[0].level, UNDEF);
+  // The two TLB descriptors have an unknown hierarchy level, so they sort
+  // before the level-1/2 caches. They are otherwise fully populated and their
+  // unknown fields use the sentinel instead of a zero.
+  EXPECT_EQ(info.levels[0].level, CPU_FEATURES_CACHE_UNKNOWN);
   EXPECT_EQ(info.levels[0].cache_type, CacheType::CPU_FEATURE_CACHE_TLB);
   EXPECT_EQ(info.levels[0].cache_size, 4 * KiB);
-  EXPECT_EQ(info.levels[0].ways, UNDEF);
-  EXPECT_EQ(info.levels[0].line_size, UNDEF);
+  EXPECT_EQ(info.levels[0].ways, CPU_FEATURES_CACHE_UNKNOWN);
+  EXPECT_EQ(info.levels[0].line_size, CPU_FEATURES_CACHE_UNKNOWN);
   EXPECT_EQ(info.levels[0].tlb_entries, 64);
   EXPECT_EQ(info.levels[0].partitioning, 0);
 
-  EXPECT_EQ(info.levels[1].level, UNDEF);
+  // A second, separate TLB hardware instance carrying the same descriptor.
+  EXPECT_EQ(info.levels[1].level, CPU_FEATURES_CACHE_UNKNOWN);
   EXPECT_EQ(info.levels[1].cache_type, CacheType::CPU_FEATURE_CACHE_TLB);
   EXPECT_EQ(info.levels[1].cache_size, 4 * KiB);
-  EXPECT_EQ(info.levels[1].ways, UNDEF);
-  EXPECT_EQ(info.levels[1].line_size, UNDEF);
+  EXPECT_EQ(info.levels[1].ways, CPU_FEATURES_CACHE_UNKNOWN);
+  EXPECT_EQ(info.levels[1].line_size, CPU_FEATURES_CACHE_UNKNOWN);
   EXPECT_EQ(info.levels[1].tlb_entries, 64);
   EXPECT_EQ(info.levels[1].partitioning, 0);
 
+  // Level-1 entries are ordered by cache type: data (1) before instruction
+  // (2), regardless of the descriptor order in leaf 2.
   EXPECT_EQ(info.levels[2].level, 1);
   EXPECT_EQ(info.levels[2].cache_type, CacheType::CPU_FEATURE_CACHE_DATA);
   EXPECT_EQ(info.levels[2].cache_size, 8 * KiB);
   EXPECT_EQ(info.levels[2].ways, 4);
   EXPECT_EQ(info.levels[2].line_size, 64);
-  EXPECT_EQ(info.levels[2].tlb_entries, UNDEF);
+  EXPECT_EQ(info.levels[2].tlb_entries, CPU_FEATURES_CACHE_UNKNOWN);
   EXPECT_EQ(info.levels[2].partitioning, 0);
 
   EXPECT_EQ(info.levels[3].level, 1);
@@ -1456,8 +1548,8 @@ TEST_F(CpuidX86Test, P4_CacheInfo) {
             CacheType::CPU_FEATURE_CACHE_INSTRUCTION);
   EXPECT_EQ(info.levels[3].cache_size, 12 * KiB);
   EXPECT_EQ(info.levels[3].ways, 8);
-  EXPECT_EQ(info.levels[3].line_size, UNDEF);
-  EXPECT_EQ(info.levels[3].tlb_entries, UNDEF);
+  EXPECT_EQ(info.levels[3].line_size, CPU_FEATURES_CACHE_UNKNOWN);
+  EXPECT_EQ(info.levels[3].tlb_entries, CPU_FEATURES_CACHE_UNKNOWN);
   EXPECT_EQ(info.levels[3].partitioning, 0);
 
   EXPECT_EQ(info.levels[4].level, 2);
@@ -1465,7 +1557,7 @@ TEST_F(CpuidX86Test, P4_CacheInfo) {
   EXPECT_EQ(info.levels[4].cache_size, 256 * KiB);
   EXPECT_EQ(info.levels[4].ways, 8);
   EXPECT_EQ(info.levels[4].line_size, 64);
-  EXPECT_EQ(info.levels[4].tlb_entries, UNDEF);
+  EXPECT_EQ(info.levels[4].tlb_entries, CPU_FEATURES_CACHE_UNKNOWN);
   EXPECT_EQ(info.levels[4].partitioning, 2);
 }
 

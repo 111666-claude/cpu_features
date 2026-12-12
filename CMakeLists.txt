@@ -125,6 +125,7 @@ endmacro()
 
 add_library(utils OBJECT
   ${PROJECT_SOURCE_DIR}/include/internal/bit_utils.h
+  ${PROJECT_SOURCE_DIR}/include/internal/cache_info.h
   ${PROJECT_SOURCE_DIR}/include/internal/filesystem.h
   ${PROJECT_SOURCE_DIR}/include/internal/stack_line_reader.h
   ${PROJECT_SOURCE_DIR}/include/internal/string_view.h

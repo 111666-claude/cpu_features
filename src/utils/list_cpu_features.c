@@ -362,18 +362,28 @@ static Node* GetCacheTypeString(CacheType cache_type) {
   CPU_FEATURES_UNREACHABLE();
 }
 
+// Renders a cache field that may be unavailable. The CPU_FEATURES_CACHE_UNKNOWN
+// sentinel is shown as an explicit "unknown" string instead of a zero integer,
+// so callers can always distinguish data the probe failed to provide from a
+// real zero value.
+static Node* CreateCacheInt(int value) {
+  if (value == CPU_FEATURES_CACHE_UNKNOWN)
+    return CreateConstantString("unknown");
+  return CreateInt(value);
+}
+
 static void AddCacheInfo(Node* root, const CacheInfo* cache_info) {
   Node* array = CreateArray();
   for (int i = 0; i < cache_info->size; ++i) {
     CacheLevelInfo info = cache_info->levels[i];
     Node* map = CreateMap();
-    AddMapEntry(map, "level", CreateInt(info.level));
+    AddMapEntry(map, "level", CreateCacheInt(info.level));
     AddMapEntry(map, "cache_type", GetCacheTypeString(info.cache_type));
-    AddMapEntry(map, "cache_size", CreateInt(info.cache_size));
-    AddMapEntry(map, "ways", CreateInt(info.ways));
-    AddMapEntry(map, "line_size", CreateInt(info.line_size));
-    AddMapEntry(map, "tlb_entries", CreateInt(info.tlb_entries));
-    AddMapEntry(map, "partitioning", CreateInt(info.partitioning));
+    AddMapEntry(map, "cache_size", CreateCacheInt(info.cache_size));
+    AddMapEntry(map, "ways", CreateCacheInt(info.ways));
+    AddMapEntry(map, "line_size", CreateCacheInt(info.line_size));
+    AddMapEntry(map, "tlb_entries", CreateCacheInt(info.tlb_entries));
+    AddMapEntry(map, "partitioning", CreateCacheInt(info.partitioning));
     AddArrayElement(array, map);
   }
   AddMapEntry(root, "cache_info", array);

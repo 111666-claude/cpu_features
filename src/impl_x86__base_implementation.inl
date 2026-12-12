@@ -90,6 +90,7 @@
 #include "cpuinfo_x86.h"
 #include "equals.inl"
 #include "internal/bit_utils.h"
+#include "internal/cache_info.h"
 #include "internal/cpuid_x86.h"
 
 #if !defined(CPU_FEATURES_ARCH_X86)
@@ -994,48 +995,47 @@ X86Microarchitecture GetX86Microarchitecture(const X86Info* info) {
 static const CacheLevelInfo kEmptyCacheLevelInfo;
 
 static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
-  const int UNDEF = -1;
   const int KiB = 1024;
   const int MiB = 1024 * KiB;
   switch (reg) {
     case 0x01:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 32,
                               .partitioning = 0};
     case 0x02:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * MiB,
                               .ways = 0xFF,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 2,
                               .partitioning = 0};
     case 0x03:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 64,
                               .partitioning = 0};
     case 0x04:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * MiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 8,
                               .partitioning = 0};
     case 0x05:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * MiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 32,
                               .partitioning = 0};
     case 0x06:
@@ -1044,7 +1044,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 8 * KiB,
                               .ways = 4,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x08:
       return (CacheLevelInfo){.level = 1,
@@ -1052,7 +1052,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 16 * KiB,
                               .ways = 4,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x09:
       return (CacheLevelInfo){.level = 1,
@@ -1060,7 +1060,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 32 * KiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x0A:
       return (CacheLevelInfo){.level = 1,
@@ -1068,14 +1068,14 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 8 * KiB,
                               .ways = 2,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x0B:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * MiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 4,
                               .partitioning = 0};
     case 0x0C:
@@ -1084,7 +1084,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 16 * KiB,
                               .ways = 4,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x0D:
       return (CacheLevelInfo){.level = 1,
@@ -1092,7 +1092,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 16 * KiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x0E:
       return (CacheLevelInfo){.level = 1,
@@ -1100,7 +1100,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 24 * KiB,
                               .ways = 6,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x1D:
       return (CacheLevelInfo){.level = 2,
@@ -1108,7 +1108,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 128 * KiB,
                               .ways = 2,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x21:
       return (CacheLevelInfo){.level = 2,
@@ -1116,7 +1116,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 256 * KiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x22:
       return (CacheLevelInfo){.level = 3,
@@ -1124,7 +1124,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 512 * KiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 2};
     case 0x23:
       return (CacheLevelInfo){.level = 3,
@@ -1132,7 +1132,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 2};
     case 0x24:
       return (CacheLevelInfo){.level = 2,
@@ -1140,7 +1140,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * MiB,
                               .ways = 16,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x25:
       return (CacheLevelInfo){.level = 3,
@@ -1148,7 +1148,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 2 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 2};
     case 0x29:
       return (CacheLevelInfo){.level = 3,
@@ -1156,7 +1156,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 4 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 2};
     case 0x2C:
       return (CacheLevelInfo){.level = 1,
@@ -1164,7 +1164,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 32 * KiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x30:
       return (CacheLevelInfo){.level = 1,
@@ -1172,15 +1172,15 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 32 * KiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x40:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_DATA,
-                              .cache_size = UNDEF,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
-                              .tlb_entries = UNDEF,
+                              .cache_size = CPU_FEATURES_CACHE_UNKNOWN,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x41:
       return (CacheLevelInfo){.level = 2,
@@ -1188,7 +1188,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 128 * KiB,
                               .ways = 4,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x42:
       return (CacheLevelInfo){.level = 2,
@@ -1196,7 +1196,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 256 * KiB,
                               .ways = 4,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x43:
       return (CacheLevelInfo){.level = 2,
@@ -1204,7 +1204,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 512 * KiB,
                               .ways = 4,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x44:
       return (CacheLevelInfo){.level = 2,
@@ -1212,7 +1212,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * MiB,
                               .ways = 4,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x45:
       return (CacheLevelInfo){.level = 2,
@@ -1220,7 +1220,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 2 * MiB,
                               .ways = 4,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x46:
       return (CacheLevelInfo){.level = 3,
@@ -1228,7 +1228,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 4 * MiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x47:
       return (CacheLevelInfo){.level = 3,
@@ -1236,7 +1236,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 8 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x48:
       return (CacheLevelInfo){.level = 2,
@@ -1244,7 +1244,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 3 * MiB,
                               .ways = 12,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x49:
       return (CacheLevelInfo){.level = 2,
@@ -1252,7 +1252,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 4 * MiB,
                               .ways = 16,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case (0x49 | (1 << 8)):
       return (CacheLevelInfo){.level = 3,
@@ -1260,7 +1260,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 4 * MiB,
                               .ways = 16,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x4A:
       return (CacheLevelInfo){.level = 3,
@@ -1268,7 +1268,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 6 * MiB,
                               .ways = 12,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x4B:
       return (CacheLevelInfo){.level = 3,
@@ -1276,7 +1276,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 8 * MiB,
                               .ways = 16,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x4C:
       return (CacheLevelInfo){.level = 3,
@@ -1284,7 +1284,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 12 * MiB,
                               .ways = 12,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x4D:
       return (CacheLevelInfo){.level = 3,
@@ -1292,7 +1292,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 16 * MiB,
                               .ways = 16,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x4E:
       return (CacheLevelInfo){.level = 2,
@@ -1300,102 +1300,102 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 6 * MiB,
                               .ways = 24,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x4F:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 32,
                               .partitioning = 0};
     case 0x50:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 64,
                               .partitioning = 0};
     case 0x51:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 128,
                               .partitioning = 0};
     case 0x52:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 256,
                               .partitioning = 0};
     case 0x55:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 2 * MiB,
                               .ways = 0xFF,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 7,
                               .partitioning = 0};
     case 0x56:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * MiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 16,
                               .partitioning = 0};
     case 0x57:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 16,
                               .partitioning = 0};
     case 0x59:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 0xFF,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 16,
                               .partitioning = 0};
     case 0x5A:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 2 * MiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 32,
                               .partitioning = 0};
     case 0x5B:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 64,
                               .partitioning = 0};
     case 0x5C:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 128,
                               .partitioning = 0};
     case 0x5D:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 256,
                               .partitioning = 0};
     case 0x60:
@@ -1404,22 +1404,22 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 16 * KiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x61:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 0xFF,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 48,
                               .partitioning = 0};
     case 0x63:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 2 * MiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 4,
                               .partitioning = 0};
     case 0x66:
@@ -1428,7 +1428,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 8 * KiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x67:
       return (CacheLevelInfo){.level = 1,
@@ -1436,7 +1436,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 16 * KiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x68:
       return (CacheLevelInfo){.level = 1,
@@ -1444,38 +1444,38 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 32 * KiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x70:
       return (CacheLevelInfo){.level = 1,
                               .cache_type = CPU_FEATURE_CACHE_INSTRUCTION,
                               .cache_size = 12 * KiB,
                               .ways = 8,
-                              .line_size = UNDEF,
-                              .tlb_entries = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x71:
       return (CacheLevelInfo){.level = 1,
                               .cache_type = CPU_FEATURE_CACHE_INSTRUCTION,
                               .cache_size = 16 * KiB,
                               .ways = 8,
-                              .line_size = UNDEF,
-                              .tlb_entries = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x72:
       return (CacheLevelInfo){.level = 1,
                               .cache_type = CPU_FEATURE_CACHE_INSTRUCTION,
                               .cache_size = 32 * KiB,
                               .ways = 8,
-                              .line_size = UNDEF,
-                              .tlb_entries = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x76:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 2 * MiB,
                               .ways = 0xFF,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 8,
                               .partitioning = 0};
     case 0x78:
@@ -1484,7 +1484,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * MiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x79:
       return (CacheLevelInfo){.level = 2,
@@ -1492,7 +1492,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 128 * KiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 2};
     case 0x7A:
       return (CacheLevelInfo){.level = 2,
@@ -1500,7 +1500,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 256 * KiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 2};
     case 0x7B:
       return (CacheLevelInfo){.level = 2,
@@ -1508,7 +1508,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 512 * KiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 2};
     case 0x7C:
       return (CacheLevelInfo){.level = 2,
@@ -1516,7 +1516,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 2};
     case 0x7D:
       return (CacheLevelInfo){.level = 2,
@@ -1524,7 +1524,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 2 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x7F:
       return (CacheLevelInfo){.level = 2,
@@ -1532,7 +1532,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 512 * KiB,
                               .ways = 2,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x80:
       return (CacheLevelInfo){.level = 2,
@@ -1540,7 +1540,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 512 * KiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x82:
       return (CacheLevelInfo){.level = 2,
@@ -1548,7 +1548,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 256 * KiB,
                               .ways = 8,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x83:
       return (CacheLevelInfo){.level = 2,
@@ -1556,7 +1556,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 512 * KiB,
                               .ways = 8,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x84:
       return (CacheLevelInfo){.level = 2,
@@ -1564,7 +1564,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * MiB,
                               .ways = 8,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x85:
       return (CacheLevelInfo){.level = 2,
@@ -1572,7 +1572,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 2 * MiB,
                               .ways = 8,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x86:
       return (CacheLevelInfo){.level = 2,
@@ -1580,7 +1580,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 512 * KiB,
                               .ways = 4,
                               .line_size = 32,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0x87:
       return (CacheLevelInfo){.level = 2,
@@ -1588,118 +1588,118 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xA0:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_DTLB,
                               .cache_size = 4 * KiB,
                               .ways = 0xFF,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 32,
                               .partitioning = 0};
     case 0xB0:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 128,
                               .partitioning = 0};
     case 0xB1:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 2 * MiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 8,
                               .partitioning = 0};
     case 0xB2:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 64,
                               .partitioning = 0};
     case 0xB3:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 128,
                               .partitioning = 0};
     case 0xB4:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 256,
                               .partitioning = 0};
     case 0xB5:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 8,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 64,
                               .partitioning = 0};
     case 0xB6:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 8,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 128,
                               .partitioning = 0};
     case 0xBA:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 64,
                               .partitioning = 0};
     case 0xC0:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_TLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 8,
                               .partitioning = 0};
     case 0xC1:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_STLB,
                               .cache_size = 4 * KiB,
                               .ways = 8,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 1024,
                               .partitioning = 0};
     case 0xC2:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_DTLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 16,
                               .partitioning = 0};
     case 0xC3:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_STLB,
                               .cache_size = 4 * KiB,
                               .ways = 6,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 1536,
                               .partitioning = 0};
     case 0xCA:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_STLB,
                               .cache_size = 4 * KiB,
                               .ways = 4,
-                              .line_size = UNDEF,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
                               .tlb_entries = 512,
                               .partitioning = 0};
     case 0xD0:
@@ -1708,7 +1708,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 512 * KiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xD1:
       return (CacheLevelInfo){.level = 3,
@@ -1716,7 +1716,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * MiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xD2:
       return (CacheLevelInfo){.level = 3,
@@ -1724,7 +1724,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 2 * MiB,
                               .ways = 4,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xD6:
       return (CacheLevelInfo){.level = 3,
@@ -1732,7 +1732,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xD7:
       return (CacheLevelInfo){.level = 3,
@@ -1740,7 +1740,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 2 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xD8:
       return (CacheLevelInfo){.level = 3,
@@ -1748,7 +1748,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 4 * MiB,
                               .ways = 8,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xDC:
       return (CacheLevelInfo){.level = 3,
@@ -1756,7 +1756,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 1 * 1536 * KiB,
                               .ways = 12,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xDD:
       return (CacheLevelInfo){.level = 3,
@@ -1764,7 +1764,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 3 * MiB,
                               .ways = 12,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xDE:
       return (CacheLevelInfo){.level = 3,
@@ -1772,7 +1772,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 6 * MiB,
                               .ways = 12,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xE2:
       return (CacheLevelInfo){.level = 3,
@@ -1780,7 +1780,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 2 * MiB,
                               .ways = 16,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xE3:
       return (CacheLevelInfo){.level = 3,
@@ -1788,7 +1788,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 4 * MiB,
                               .ways = 16,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xE4:
       return (CacheLevelInfo){.level = 3,
@@ -1796,7 +1796,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 8 * MiB,
                               .ways = 16,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xEA:
       return (CacheLevelInfo){.level = 3,
@@ -1804,7 +1804,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 12 * MiB,
                               .ways = 24,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xEB:
       return (CacheLevelInfo){.level = 3,
@@ -1812,7 +1812,7 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 18 * MiB,
                               .ways = 24,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xEC:
       return (CacheLevelInfo){.level = 3,
@@ -1820,31 +1820,31 @@ static CacheLevelInfo GetCacheLevelInfo(const uint32_t reg) {
                               .cache_size = 24 * MiB,
                               .ways = 24,
                               .line_size = 64,
-                              .tlb_entries = UNDEF,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xF0:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_PREFETCH,
                               .cache_size = 64 * KiB,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
-                              .tlb_entries = UNDEF,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xF1:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_PREFETCH,
                               .cache_size = 128 * KiB,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
-                              .tlb_entries = UNDEF,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     case 0xFF:
-      return (CacheLevelInfo){.level = UNDEF,
+      return (CacheLevelInfo){.level = CPU_FEATURES_CACHE_UNKNOWN,
                               .cache_type = CPU_FEATURE_CACHE_NULL,
-                              .cache_size = UNDEF,
-                              .ways = UNDEF,
-                              .line_size = UNDEF,
-                              .tlb_entries = UNDEF,
+                              .cache_size = CPU_FEATURES_CACHE_UNKNOWN,
+                              .ways = CPU_FEATURES_CACHE_UNKNOWN,
+                              .line_size = CPU_FEATURES_CACHE_UNKNOWN,
+                              .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
                               .partitioning = 0};
     default:
       return kEmptyCacheLevelInfo;
@@ -1873,8 +1873,12 @@ static void ParseLeaf2(const Leaves* leaves, CacheInfo* info) {
   for (size_t i = 0; i < sizeof(data); ++i) {
     const uint8_t descriptor = data[i];
     if (descriptor == 0) continue;
-    info->levels[info->size] = GetCacheLevelInfo(descriptor);
-    info->size++;
+    // The shared builder rejects unrecognized descriptors (which map to an
+    // empty CacheLevelInfo) and NULL entries, keeps every remaining descriptor
+    // (one per hardware instance) and keeps the result bounded and canonically
+    // ordered.
+    const CacheLevelInfo level_info = GetCacheLevelInfo(descriptor);
+    CacheInfo_InsertLevel(info, &level_info);
   }
 }
 
@@ -1886,7 +1890,7 @@ static const CacheInfo kEmptyCacheInfo;
 static void ParseCacheInfo(const int max_cpuid_leaf, uint32_t leaf_id,
                            CacheInfo* old_info) {
   CacheInfo info = kEmptyCacheInfo;
-  for (int index = 0; info.size < CPU_FEATURES_MAX_CACHE_LEVEL; ++index) {
+  for (int index = 0; index < CPU_FEATURES_MAX_CACHE_LEVEL; ++index) {
     const Leaf leaf = SafeCpuIdEx(max_cpuid_leaf, leaf_id, index);
     int cache_type_field = ExtractBitRange(leaf.eax, 4, 0);
     CacheType cache_type;
@@ -1899,8 +1903,9 @@ static void ParseCacheInfo(const int max_cpuid_leaf, uint32_t leaf_id,
     else
       // Intel Processor Identification and the CPUID Instruction Application
       // Note 485 page 37 Table 5-10. Deterministic Cache Parameters.
-      // We skip cache parsing in case null of cache type or cache type in the
-      // range of 4-31 according to documentation.
+      // We stop cache parsing in case of a null cache type or a cache type in
+      // the range of 4-31 according to documentation. The leaf therefore has
+      // no more valid sub-leaves.
       break;
     int level = ExtractBitRange(leaf.eax, 7, 5);
     int line_size = ExtractBitRange(leaf.ebx, 11, 0) + 1;
@@ -1908,17 +1913,19 @@ static void ParseCacheInfo(const int max_cpuid_leaf, uint32_t leaf_id,
     int ways = ExtractBitRange(leaf.ebx, 31, 22) + 1;
     int tlb_entries = leaf.ecx + 1;
     int cache_size = ways * partitioning * line_size * tlb_entries;
-    info.levels[info.size] = (CacheLevelInfo){.level = level,
-                                              .cache_type = cache_type,
-                                              .cache_size = cache_size,
-                                              .ways = ways,
-                                              .line_size = line_size,
-                                              .tlb_entries = tlb_entries,
-                                              .partitioning = partitioning};
-    ++info.size;
+    const CacheLevelInfo level_info = {.level = level,
+                                       .cache_type = cache_type,
+                                       .cache_size = cache_size,
+                                       .ways = ways,
+                                       .line_size = line_size,
+                                       .tlb_entries = tlb_entries,
+                                       .partitioning = partitioning};
+    // Bounds and canonical ordering are handled by the shared builder.
+    CacheInfo_InsertLevel(&info, &level_info);
   }
-  // Override CacheInfo if we successfully extracted Deterministic Cache
-  // Parameters.
+  // Override CacheInfo only if we successfully extracted Deterministic Cache
+  // Parameters. A probe that yields nothing leaves the previous stage's
+  // topology untouched, so a failed read never poisons the result.
   if (info.size > 0) *old_info = info;
 }
 
@@ -2012,22 +2019,23 @@ static void ParseCacheInfoLegacyAMD(const uint32_t max_ext, CacheInfo* info) {
                                  .level = 3}};
 
   const int KiB = 1024;
-  const int UNDEF = -1;
   for (int i = 0; i < LEGACY_AMD_MAX_CACHE_LEVEL; ++i) {
     const int level = legacy_cache_info[i].level;
     const int cache_id = legacy_cache_info[i].cache_id;
     const CacheType cache_type = legacy_cache_info[i].cache_type;
     const int cache_size = GetCacheSizeLegacyAMD(level, cache_id);
     if (cache_size == 0) break;
-    info->levels[i] =
-        (CacheLevelInfo){.level = level,
-                         .cache_type = cache_type,
-                         .cache_size = cache_size * KiB,
-                         .ways = GetWaysLegacyAMD(level, cache_id),
-                         .line_size = ExtractBitRange(cache_id, 7, 0),
-                         .tlb_entries = UNDEF,
-                         .partitioning = UNDEF};
-    ++info->size;
+    const CacheLevelInfo level_info = {
+        .level = level,
+        .cache_type = cache_type,
+        .cache_size = cache_size * KiB,
+        .ways = GetWaysLegacyAMD(level, cache_id),
+        .line_size = ExtractBitRange(cache_id, 7, 0),
+        .tlb_entries = CPU_FEATURES_CACHE_UNKNOWN,
+        .partitioning = CPU_FEATURES_CACHE_UNKNOWN};
+    // Validity, canonical ordering and array bounds are enforced by the
+    // shared builder.
+    CacheInfo_InsertLevel(info, &level_info);
   }
 }
 

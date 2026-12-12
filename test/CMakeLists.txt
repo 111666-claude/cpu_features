@@ -46,6 +46,11 @@ target_link_libraries(bit_utils_test)
 target_compile_features(bit_utils_test PUBLIC cxx_std_14)
 add_test(NAME bit_utils_test COMMAND bit_utils_test)
 ##------------------------------------------------------------------------------
+## cache_info_test
+add_executable(cache_info_test cache_info_test.cc)
+target_compile_features(cache_info_test PUBLIC cxx_std_14)
+add_test(NAME cache_info_test COMMAND cache_info_test)
+##------------------------------------------------------------------------------
 ## string_view_test
 add_executable(string_view_test string_view_test.cc ../src/string_view.c)
 target_link_libraries(string_view_test string_view)
